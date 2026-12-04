@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>IPTV Drawer Player</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    background:#111;
+    font-family:sans-serif;
+    color:#fff;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+#topHeader{
+    width:95%;
+    max-width:950px;
+    margin:15px auto 10px auto;
+    display:flex;
+    align-items:center;
+    position:relative;
+}
+
+/* =========================
+   TOP SEARCH
+========================= */
+
+#topSearch{
+    flex:1;
+    height:50px;
+    display:flex;
+    align-items:center;
+    background:#222;
+    border-radius:12px;
+    margin-right:10px;
+    padding:0 13px;
+    position:relative;
+}
+
+#topSearchIcon{
+    font-size:21px;
+    margin-right:8px;
+}
+
+#channelSearch{
+    width:100%;
+    height:100%;
+    border:none;
+    outline:none;
+    background:transparent;
+    color:#fff;
+    font-size:15px;
+}
+
+#channelSearch::placeholder{
+    color:#aaa;
+}
+
+/* Search Results */
+
+#searchResults{
+    position:absolute;
+    top:58px;
+    left:0;
+    right:0;
+    background:#1a1a1a;
+    border-radius:12px;
+    max-height:320px;
+    overflow-y:auto;
+    display:none;
+    z-index:3000;
+    box-shadow:0 5px 20px rgba(0,0,0,.6);
+}
+
+.searchItem{
+    padding:12px 15px;
+    border-bottom:1px solid #333;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.searchItem:hover{
+    background:#292929;
+}
+
+.noResult{
+    padding:15px;
+    color:#aaa;
+    text-align:center;
+}
+
+/* =========================
+   THREE LINE BUTTON
+========================= */
+
+#menuBtn{
+    width:50px;
+    height:50px;
+    border-radius:12px;
+    background:#222;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    gap:5px;
+    cursor:pointer;
+    flex-shrink:0;
+}
+
+.line{
+    width:25px;
+    height:3px;
+    background:#fff;
+    border-radius:5px;
+}
+
+/* =========================
+   DRAWER
+========================= */
+
+#drawer{
+    position:fixed;
+    top:0;
+    left:-320px;
+    width:300px;
+    height:100%;
+    background:#1a1a1a;
+    overflow-y:auto;
+    transition:0.3s;
+    z-index:1000;
+    padding-top:70px;
+}
+
+#drawer.active{
+    left:0;
+}
+
+/* Drawer Search */
+
+#searchBox{
+    position:sticky;
+    top:0;
+    background:#1a1a1a;
+    padding:10px;
+    z-index:5;
+}
+
+#searchInput{
+    width:100%;
+    padding:12px;
+    border:none;
+    outline:none;
+    border-radius:10px;
+    background:#333;
+    color:#fff;
+}
+
+/* =========================
+   CHANNEL LIST
+========================= */
+
+.channelItem{
+    padding:12px 15px;
+    border-bottom:1px solid #333;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.channelItem:hover{
+    background:#2a2a2a;
+}
+
+/* =========================
+   APP
+========================= */
+
+#app{
+    width:100%;
+    max-width:950px;
+    margin:auto;
+}
+
+/* =========================
+   PLAYER
+========================= */
+
+#playerBox{
+    width:100%;
+    background:#000;
+    border-radius:15px;
+    overflow:hidden;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+
+video{
+    width:100%;
+    display:block;
+    background:#000;
+}
+
+/* =========================
+   CHANNEL INFO
+========================= */
+
+#bottomInfo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:18px;
+    padding:14px 15px;
+    background:#1a1a1a;
+    border-radius:12px;
+    font-size:15px;
+}
+
+#channelName{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    max-width:80%;
+}
+
+#count{
+    white-space:nowrap;
+    color:#aaa;
+}
+
+/* =========================
+   CONTROLS
+========================= */
+
+#controls{
+    display:flex;
+    justify-content:center;
+    gap:20px;
+    margin-top:20px;
+    margin-bottom:20px;
+}
+
+.btn-box{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+button{
+    border:none;
+    padding:12px 20px;
+    border-radius:10px;
+    background:#222;
+    color:#fff;
+    font-size:16px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#333;
+}
+
+.prev-shape{
+    width:65%;
+    height:6px;
+    margin-top:5px;
+    background:linear-gradient(90deg,#ff4d4d,#cc0000);
+    border-radius:20px;
+    transform:skew(-30deg);
+    box-shadow:0 0 8px rgba(255,0,0,.6);
+}
+
+.next-shape{
+    width:65%;
+    height:6px;
+    margin-top:5px;
+    background:linear-gradient(90deg,#00ff66,#009933);
+    border-radius:20px;
+    transform:skew(30deg);
+    box-shadow:0 0 8px rgba(0,255,102,.6);
+}
+
+/* =========================
+   NOTICE
+========================= */
+
+.notice{
+    background:red;
+    color:white;
+    border-radius:30px;
+    padding:10px 15px;
+    margin:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+
+/* =========================
+   MOVING AD
+========================= */
+
+.ad-wrapper{
+    width:100%;
+    height:180px;
+
+    overflow:hidden;
+
+    background:#111;
+
+    display:flex;
+    align-items:flex-end;
+
+    margin-top:10px;
+}
+
+.ad-track{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+
+    width:100%;
+
+    animation:scrollAd 45s linear infinite;
+}
+
+.ad-box{
+    flex:0 0 auto;
+
+    width:100%;
+
+    min-height:100px;
+
+    margin-bottom:25px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    overflow:visible;
+}
+
+.ad-box > div{
+    max-width:100%;
+}
+
+/* নিচ থেকে উপরে */
+
+@keyframes scrollAd{
+
+    0%{
+        transform:translateY(100%);
+    }
+
+    100%{
+        transform:translateY(-100%);
+    }
+
+}
+
+@media(max-width:600px){
+
+    .ad-wrapper{
+        height:180px;
+    }
+
+    .ad-box{
+        width:100%;
+        min-height:100px;
+        margin-bottom:20px;
+    }
+
+    .ad-track{
+        animation-duration:45s;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- =========================
+     TOP HEADER
+========================= -->
+
+<div id="topHeader">
+
+    <div id="topSearch">
+
+        <span id="topSearchIcon">🔍</span>
+
+        <input
+            type="text"
+            id="channelSearch"
+            placeholder="চ্যানেলের নাম সার্চ করুন..."
+            autocomplete="off"
+        >
+
+        <div id="searchResults"></div>
+
+    </div>
+
+    <div id="menuBtn" onclick="toggleDrawer()">
+
+        <div class="line"></div>
+        <div class="line"></div>
+        <div class="line"></div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     DRAWER
+========================= -->
+
+<div id="drawer">
+
+    <div id="searchBox">
+
+        <input
+            type="number"
+            id="searchInput"
+            placeholder="চ্যানেল নাম্বার লিখুন"
+        >
+
+    </div>
+
+    <div id="channelList"></div>
+
+</div>
+
+
+<!-- =========================
+     MAIN APP
+========================= -->
+
+<div id="app">
+
+    <!-- PLAYER -->
+
+    <div id="playerBox">
+
+        <video
+            id="video"
+            controls
+            autoplay
+            playsinline
+        ></video>
+
+    </div>
+
+
+    <!-- CHANNEL INFO -->
+
+    <div id="bottomInfo">
+
+        <div id="channelName">
+            Playlist Loading...
+        </div>
+
+        <div id="count">
+            0/0
+        </div>
+
+    </div>
+
+
+    <!-- CONTROLS -->
+
+    <div id="controls">
+
+        <div class="btn-box">
+
+            <button onclick="prevStream()">
+                ⏮ Prev
+            </button>
+
+            <div class="prev-shape"></div>
+
+        </div>
+
+        <div class="btn-box">
+
+            <button onclick="nextStream()">
+                Next ⏭
+            </button>
+
+            <div class="next-shape"></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- NOTICE -->
+
+    <div class="notice">
+
+        <marquee
+            behavior="scroll"
+            direction="left"
+        >
+
+            খেলাধুলার সকল আপডেট পেতে ফেসবুকে গিয়ে সার্চ করুন NAWAZ লিখে, এবং NAWAZ ফেসবুক পেজ ফলো করুন, খেলাধুলার সকল আপডেট সবার আগে পান
+
+        </marquee>
+
+    </div>
+
+
+    <!-- =========================
+         MOVING AD
+    ========================= -->
+
+    <div class="ad-wrapper">
+
+        <div class="ad-track">
+
+            <div class="ad-box">
+
+                <script async
+                    fetchpriority="high"
+                    data-cfasync="false"
+                    src="https://bancadeltempoidea.org/21/5b2ee7f0ebae56c2b6e71be3161c48e1">
+                </script>
+
+                <div id="container-5b2ee7f0ebae56c2b6e71be3161c48e1"></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================
+   PLAYLIST URL
+========================= */
+
+const playlistUrl =
+"https://raw.githubusercontent.com/sm-monirulislam/AynaOTT_Auto_Update_Playlist/refs/heads/main/aynaott.m3u";
+
+
+/* =========================
+   ELEMENTS
+========================= */
+
+const video =
+document.getElementById("video");
+
+const channelName =
+document.getElementById("channelName");
+
+const count =
+document.getElementById("count");
+
+const channelList =
+document.getElementById("channelList");
+
+const searchInput =
+document.getElementById("searchInput");
+
+const channelSearch =
+document.getElementById("channelSearch");
+
+const searchResults =
+document.getElementById("searchResults");
+
+
+/* =========================
+   VARIABLES
+========================= */
+
+let streams = [];
+
+let currentIndex = 0;
+
+let hls = null;
+
+
+/* =========================
+   DRAWER TOGGLE
+========================= */
+
+function toggleDrawer(){
+
+    document
+        .getElementById("drawer")
+        .classList
+        .toggle("active");
+
+}
+
+
+/* =========================
+   LOAD PLAYLIST
+========================= */
+
+async function loadPlaylist(){
+
+    try{
+
+        channelName.innerText =
+        "Playlist Loading...";
+
+        const res =
+        await fetch(playlistUrl);
+
+        if(!res.ok){
+
+            throw new Error(
+                "Playlist HTTP Error: "
+                + res.status
+            );
+
+        }
+
+        const text =
+        await res.text();
+
+        const lines =
+        text.split(/\r?\n/);
+
+        streams = [];
+
+        let currentTitle =
+        "Live Channel";
+
+
+        for(let i = 0; i < lines.length; i++){
+
+            let line =
+            lines[i].trim();
+
+
+            /* Channel Name */
+
+            if(
+                line.startsWith("#EXTINF")
+            ){
+
+                const commaIndex =
+                line.lastIndexOf(",");
+
+                if(commaIndex !== -1){
+
+                    currentTitle =
+                    line.substring(
+                        commaIndex + 1
+                    ).trim();
+
+                }
+
+            }
+
+
+            /* Stream URL */
+
+            if(
+                line &&
+                !line.startsWith("#") &&
+                /^https?:\/\//i.test(line)
+            ){
+
+                streams.push({
+
+                    title:
+                    currentTitle || "Live Channel",
+
+                    url:
+                    line
+
+                });
+
+            }
+
+        }
+
+
+        renderChannelList();
+
+
+        if(streams.length > 0){
+
+            channelName.innerText =
+            streams[0].title;
+
+            playStream(0);
+
+        }
+        else{
+
+            channelName.innerText =
+            "কোনো চ্যানেল পাওয়া যায়নি";
+
+            count.innerText =
+            "0/0";
+
+        }
+
+    }
+
+    catch(e){
+
+        console.error(
+            "Playlist Error:",
+            e
+        );
+
+        channelName.innerText =
+        "Playlist Load Failed";
+
+        count.innerText =
+        "0/0";
+
+    }
+
+}
+
+
+/* =========================
+   DRAWER CHANNEL LIST
+========================= */
+
+function renderChannelList(){
+
+    channelList.innerHTML = "";
+
+    streams.forEach(
+        (stream,index)=>{
+
+            const div =
+            document.createElement("div");
+
+            div.className =
+            "channelItem";
+
+            div.innerText =
+            (index + 1)
+            + ". "
+            + stream.title;
+
+
+            div.onclick =
+            function(){
+
+                currentIndex =
+                index;
+
+                playStream(
+                    currentIndex
+                );
+
+                toggleDrawer();
+
+            };
+
+
+            channelList.appendChild(div);
+
+        }
+    );
+
+}
+
+
+/* =========================
+   PLAY STREAM
+========================= */
+
+function playStream(index){
+
+    if(streams.length === 0){
+        return;
+    }
+
+
+    if(index < 0){
+
+        index =
+        streams.length - 1;
+
+    }
+
+
+    if(index >= streams.length){
+
+        index = 0;
+
+    }
+
+
+    currentIndex =
+    index;
+
+
+    const stream =
+    streams[currentIndex];
+
+
+    channelName.innerText =
+    stream.title;
+
+
+    count.innerText =
+    (currentIndex + 1)
+    + "/"
+    + streams.length;
+
+
+    /* পুরোনো HLS বন্ধ */
+
+    if(hls){
+
+        hls.destroy();
+
+        hls = null;
+
+    }
+
+
+    /* Native video source clear */
+
+    video.pause();
+
+    video.removeAttribute("src");
+
+    video.load();
+
+
+    /* HLS.js */
+
+    if(
+        Hls.isSupported()
+    ){
+
+        hls =
+        new Hls({
+            enableWorker:true
+        });
+
+
+        hls.loadSource(
+            stream.url
+        );
+
+
+        hls.attachMedia(
+            video
+        );
+
+
+        hls.on(
+            Hls.Events.MANIFEST_PARSED,
+            function(){
+
+                video.play()
+                .catch(
+                    ()=>{}
+                );
+
+            }
+        );
+
+    }
+
+    /* Safari / Native HLS */
+
+    else if(
+        video.canPlayType(
+            "application/vnd.apple.mpegurl"
+        )
+    ){
+
+        video.src =
+        stream.url;
+
+        video.play()
+        .catch(
+            ()=>{}
+        );
+
+    }
+
+}
+
+
+/* =========================
+   NEXT
+========================= */
+
+function nextStream(){
+
+    if(streams.length === 0){
+        return;
+    }
+
+    currentIndex++;
+
+    if(
+        currentIndex >=
+        streams.length
+    ){
+
+        currentIndex = 0;
+
+    }
+
+    playStream(
+        currentIndex
+    );
+
+}
+
+
+/* =========================
+   PREVIOUS
+========================= */
+
+function prevStream(){
+
+    if(streams.length === 0){
+        return;
+    }
+
+    currentIndex--;
+
+    if(
+        currentIndex < 0
+    ){
+
+        currentIndex =
+        streams.length - 1;
+
+    }
+
+    playStream(
+        currentIndex
+    );
+
+}
+
+
+/* =========================
+   DRAWER NUMBER SEARCH
+========================= */
+
+searchInput.addEventListener(
+    "input",
+    function(){
+
+        const number =
+        parseInt(
+            this.value
+        );
+
+
+        if(
+            !isNaN(number) &&
+            number > 0 &&
+            number <= streams.length
+        ){
+
+            currentIndex =
+            number - 1;
+
+            playStream(
+                currentIndex
+            );
+
+        }
+
+    }
+);
+
+
+/* =========================
+   TOP CHANNEL SEARCH
+========================= */
+
+channelSearch.addEventListener(
+    "input",
+    function(){
+
+        const keyword =
+        this.value
+        .trim()
+        .toLowerCase();
+
+
+        searchResults.innerHTML =
+        "";
+
+
+        if(keyword === ""){
+
+            searchResults.style.display =
+            "none";
+
+            return;
+
+        }
+
+
+        const results =
+        streams.filter(
+            stream =>
+            stream.title
+            .toLowerCase()
+            .includes(keyword)
+        );
+
+
+        if(results.length === 0){
+
+            const noResult =
+            document.createElement("div");
+
+            noResult.className =
+            "noResult";
+
+            noResult.innerText =
+            "কোনো চ্যানেল পাওয়া যায়নি";
+
+            searchResults.appendChild(
+                noResult
+            );
+
+            searchResults.style.display =
+            "block";
+
+            return;
+
+        }
+
+
+        results.forEach(
+            stream => {
+
+                const index =
+                streams.indexOf(
+                    stream
+                );
+
+
+                const div =
+                document.createElement("div");
+
+                div.className =
+                "searchItem";
+
+                div.innerText =
+                (index + 1)
+                + ". "
+                + stream.title;
+
+
+                div.onclick =
+                function(){
+
+                    currentIndex =
+                    index;
+
+                    playStream(
+                        currentIndex
+                    );
+
+                    channelSearch.value =
+                    "";
+
+                    searchResults.innerHTML =
+                    "";
+
+                    searchResults.style.display =
+                    "none";
+
+                };
+
+
+                searchResults.appendChild(
+                    div
+                );
+
+            }
+        );
+
+
+        searchResults.style.display =
+        "block";
+
+    }
+);
+
+
+/* =========================
+   CLICK OUTSIDE SEARCH
+========================= */
+
+document.addEventListener(
+    "click",
+    function(event){
+
+        const searchBox =
+        document.getElementById(
+            "topSearch"
+        );
+
+
+        if(
+            !searchBox.contains(
+                event.target
+            )
+        ){
+
+            searchResults.style.display =
+            "none";
+
+        }
+
+    }
+);
+
+
+/* =========================
+   ENTER KEY
+========================= */
+
+channelSearch.addEventListener(
+    "keydown",
+    function(event){
+
+        if(
+            event.key === "Enter"
+        ){
+
+            const firstResult =
+            searchResults.querySelector(
+                ".searchItem"
+            );
+
+
+            if(firstResult){
+
+                firstResult.click();
+
+            }
+
+        }
+
+    }
+);
+
+
+/* =========================
+   START
+========================= */
+
+loadPlaylist();
+
+</script>
+👽<style>
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+background:#111;
+}
+
+/* পুরো Ad Area */
+.ad-wrapper{
+width:100%;
+height:100vh;
+overflow:hidden;
+background:#111;
+
+display:flex;
+align-items:flex-end;
+}
+
+/* চলমান Ad */
+.ad-track{
+display:flex;
+flex-direction:column;
+align-items:center;
+
+width:100%;
+
+/* ধীর গতি */
+animation:scrollAd 45s linear infinite;
+}
+
+/* প্রতিটি Ad */
+.ad-box{
+flex:0 0 auto;
+
+width:100%;
+min-height:100px;
+
+margin-bottom:25px;
+
+display:flex;
+align-items:center;
+justify-content:center;
+
+overflow:visible;
+}
+
+/* Ad-এর ভিতরের container */
+.ad-box > div{
+max-width:100%;
+}
+
+/* নিচ থেকে উপরে */
+@keyframes scrollAd{
+
+0%{
+transform:translateY(100vh);
+}
+
+100%{
+transform:translateY(-100%);
+}
+
+}
+
+/* মোবাইল */
+@media(max-width:600px){
+
+.ad-wrapper{
+height:100vh;
+}
+
+.ad-box{
+width:100%;
+min-height:100px;
+margin-bottom:20px;
+}
+
+.ad-track{
+animation-duration:45s;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="ad-wrapper">
+
+<div class="ad-track">
+
+<!-- AD -->
+<div class="ad-box">
+
+<script async
+fetchpriority="high"
+data-cfasync="false"
+src="https://bancadeltempoidea.org/21/5b2ee7f0ebae56c2b6e71be3161c48e1">
+</script>
+
+<div id="container-5b2ee7f0ebae56c2b6e71be3161c48e1"></div>
+
+</div>
+
+</div>
+
+</div>
+👽
+</body>
+</html>
